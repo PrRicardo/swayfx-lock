@@ -32,6 +32,33 @@ ShellRoot {
     property bool authBusy: false
     property bool authFailed: false
     property var wallMap: ({})
+    property var placement: ({})
+
+    // clock placement, steered on the lock screen, persisted on correct login
+    function setClockPos(out, x, y) {
+        const p = Object.assign({}, root.placement);
+        p[out] = [Math.round(x), Math.round(y)];
+        root.placement = p;
+    }
+
+    Process {
+        id: placementProc
+        command: ["cat", "/home/ricardo/.config/depthlock/placement.json"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    root.placement = JSON.parse(text);
+                } catch (e) {
+                    root.placement = {};
+                }
+            }
+        }
+    }
+
+    Process {
+        id: cfgWrite
+        command: ["sh", "-c", "mkdir -p \"$HOME/.config/depthlock\" && printf %s \"$DEPTHLOCK_CFG\" > \"$HOME/.config/depthlock/placement.json\""]
+    }
 
     IpcHandler {
         target: "depthlock"
@@ -88,6 +115,7 @@ ShellRoot {
     Component.onCompleted: {
         wallMapProc.running = true;
         flagCheck.running = true;
+        placementProc.running = true;
     }
 
     // break-glass: honor logind's Unlock signal (loginctl unlock-session <id>)
@@ -143,6 +171,8 @@ ShellRoot {
             if (exitCode === 0) {
                 root.wantLock = false;
                 flagClear.running = true;
+                cfgWrite.environment = ["DEPTHLOCK_CFG=" + JSON.stringify(root.placement)];
+                cfgWrite.running = true; // persist the steered clock placement
             } else {
                 root.authFailed = true;
                 authFailTimer.restart();

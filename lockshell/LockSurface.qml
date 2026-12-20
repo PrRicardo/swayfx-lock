@@ -27,7 +27,29 @@ WlSessionLockSurface {
         id: contentComponent
 
         Item {
+            id: contentRoot
+
             anchors.fill: parent
+
+            property real plateX: 0
+            property real plateY: 0
+
+            Component.onCompleted: {
+                const saved = lockRoot.placement[surface.out];
+                if (saved !== undefined) {
+                    plateX = saved[0];
+                    plateY = saved[1];
+                } else {
+                    plateX = parent.width * 0.66 - clockPlate.width / 2;
+                    plateY = parent.height * 0.16;
+                }
+            }
+
+            function moveClock(dx, dy) {
+                plateX = Math.max(0, Math.min(parent.width - clockPlate.width, plateX + dx));
+                plateY = Math.max(0, Math.min(parent.height - clockPlate.height, plateY + dy));
+                lockRoot.setClockPos(surface.out, plateX, plateY);
+            }
 
             // -- layer 1: wallpaper, crisp, cover-fit (same math as the canvas) --
             Image {
@@ -38,12 +60,12 @@ WlSessionLockSurface {
                 smooth: true
             }
 
-            // -- layer 2: giant clock on a tinted plate --
+            // -- layer 2: giant clock on a tinted plate (steerable) --
             Rectangle {
                 id: clockPlate
 
-                x: parent.width * 0.66 - width / 2
-                y: parent.height * 0.16
+                x: contentRoot.plateX
+                y: contentRoot.plateY
                 width: clock.implicitWidth + 88
                 height: clock.implicitHeight + 44
                 radius: 20
@@ -134,6 +156,24 @@ WlSessionLockSurface {
                         lockRoot.pwText = text
                     onAccepted: lockRoot.submitPassword()
                     Keys.onEscapePressed: lockRoot.pwText = ""
+                    // arrows steer the clock plate (Shift = coarse, 96 px)
+                    Keys.onPressed: event => {
+                        const step = (event.modifiers & Qt.ShiftModifier) !== 0 ? 96 : 12;
+                        let dx = 0;
+                        let dy = 0;
+                        if (event.key === Qt.Key_Left)
+                            dx = -step;
+                        else if (event.key === Qt.Key_Right)
+                            dx = step;
+                        else if (event.key === Qt.Key_Up)
+                            dy = -step;
+                        else if (event.key === Qt.Key_Down)
+                            dy = step;
+                        else
+                            return;
+                        event.accepted = true;
+                        contentRoot.moveClock(dx, dy);
+                    }
                 }
             }
         }
