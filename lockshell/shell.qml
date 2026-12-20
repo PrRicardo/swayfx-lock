@@ -145,8 +145,16 @@ ShellRoot {
                 flagClear.running = true;
             } else {
                 root.authFailed = true;
+                authFailTimer.restart();
             }
         }
+    }
+
+    // let the "Wrong password" flash linger briefly, then fade the bar away
+    Timer {
+        id: authFailTimer
+        interval: 3000
+        onTriggered: root.authFailed = false
     }
 
     WlSessionLock {

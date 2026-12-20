@@ -71,12 +71,19 @@ WlSessionLockSurface {
                 smooth: true
             }
 
-            // -- layer 4: auth bar --
+            // -- layer 4: auth UI — invisible until typing starts; the field
+            // itself stays focused at opacity 0 so keystrokes always land --
+            readonly property bool showAuth: lockRoot.pwText.length > 0 || lockRoot.authBusy || lockRoot.authFailed
+
             Text {
                 id: status
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: authBar.top
                 anchors.bottomMargin: 14
+                opacity: parent.showAuth ? 1 : 0
+                Behavior on opacity {
+                    NumberAnimation { duration: 160 }
+                }
                 text: lockRoot.authBusy ? "Authenticating…" : (lockRoot.authFailed ? "Wrong password" : "")
                 color: lockRoot.authFailed ? "#FF8A93" : "#E8E2EE"
                 font.pixelSize: 22
@@ -94,6 +101,10 @@ WlSessionLockSurface {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 72
+                opacity: parent.showAuth ? 1 : 0
+                Behavior on opacity {
+                    NumberAnimation { duration: 160 }
+                }
 
                 TextInput {
                     id: pwField
@@ -116,15 +127,6 @@ WlSessionLockSurface {
                         lockRoot.pwText = text
                     onAccepted: lockRoot.submitPassword()
                     Keys.onEscapePressed: lockRoot.pwText = ""
-                }
-
-                Text {
-                    anchors.left: pwField.left
-                    anchors.verticalCenter: pwField.verticalCenter
-                    visible: pwField.text.length === 0
-                    text: "Password — Enter to unlock"
-                    color: "#80FFFFFF"
-                    font.pixelSize: 28
                 }
             }
         }
