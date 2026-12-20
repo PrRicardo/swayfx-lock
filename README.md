@@ -55,6 +55,25 @@ WAYLAND_DISPLAY=wayland-1 grim -o DP-1 shot.png
 loginctl unlock-session 3        # Noctalia honors logind Unlock
 ```
 
+## Open todo: listening to the loginctl signals
+
+**2026-12-21, live session:** the logind signal listening is an **open
+todo**. The `logindWatch` dbus-monitor stub exists, but the Unlock path
+half-released during a live test: `wantLock` flipped to false (status IPC
+reported "unlocked") while the session-lock surfaces stayed composited and
+sway kept the session locked — a restart of `depthlock-lock.service`
+re-acquired with a fresh, live clock (recording verified), but the
+half-released state also left the status IPC contradicting the screen.
+Properly listening to the loginctl signals (Lock/Unlock/Sleep via
+`org.freedesktop.login1.Session` — ideally a real DBus connection instead
+of the dbus-monitor subprocess) and making the release path atomic is an
+open todo for this repo.
+
+Repro of the half-release: `loginctl unlock-session 3` while locked →
+status "unlocked", lock UI persists; `systemctl --user restart
+depthlock-lock.service` restores a live prompt (flag file cleared by the
+half-release).
+
 Cut-quality previews: `~/.local/share/depthlock/preview-<out>.jpg`
 (subject on checkerboard). Upgrade quality with
 `DEPTHCUT_MODEL=birefnet-general-lite wallcut` (224 MB model) if needed.
