@@ -31,24 +31,12 @@ WlSessionLockSurface {
 
             anchors.fill: parent
 
-            property real plateX: 0
-            property real plateY: 0
-
-            Component.onCompleted: {
-                const saved = lockRoot.placement[surface.out];
-                if (saved !== undefined) {
-                    plateX = saved[0];
-                    plateY = saved[1];
-                } else {
-                    plateX = parent.width * 0.66 - clockPlate.width / 2;
-                    plateY = parent.height * 0.16;
-                }
-            }
+            readonly property bool showAuth: lockRoot.pwText.length > 0 || lockRoot.authBusy || lockRoot.authFailed
 
             function moveClock(dx, dy) {
-                plateX = Math.max(0, Math.min(parent.width - clockPlate.width, plateX + dx));
-                plateY = Math.max(0, Math.min(parent.height - clockPlate.height, plateY + dy));
-                lockRoot.setClockPos(surface.out, plateX, plateY);
+                const nx = Math.max(0, Math.min(parent.width - clockPlate.width, clockPlate.x + dx));
+                const ny = Math.max(0, Math.min(parent.height - clockPlate.height, clockPlate.y + dy));
+                lockRoot.setClockPos(nx / parent.width, ny / parent.height);
             }
 
             // -- layer 1: wallpaper, crisp, cover-fit (same math as the canvas) --
@@ -61,12 +49,12 @@ WlSessionLockSurface {
                 cache: false
             }
 
-            // -- layer 2: giant clock on a tinted plate (steerable) --
+            // -- layer 2: giant clock on a tinted plate (relative, all outputs) --
             Rectangle {
                 id: clockPlate
 
-                x: contentRoot.plateX
-                y: contentRoot.plateY
+                x: Math.max(0, Math.min(parent.width - width, lockRoot.placement.xf * parent.width))
+                y: Math.max(0, Math.min(parent.height - height, lockRoot.placement.yf * parent.height))
                 width: clock.implicitWidth + 88
                 height: clock.implicitHeight + 44
                 radius: 20
@@ -106,8 +94,6 @@ WlSessionLockSurface {
 
             // -- layer 4: auth UI — invisible until typing starts; the field
             // itself stays focused at opacity 0 so keystrokes always land --
-            readonly property bool showAuth: lockRoot.pwText.length > 0 || lockRoot.authBusy || lockRoot.authFailed
-
             Text {
                 id: status
                 anchors.horizontalCenter: parent.horizontalCenter

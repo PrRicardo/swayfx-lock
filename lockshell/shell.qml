@@ -32,13 +32,15 @@ ShellRoot {
     property bool authBusy: false
     property bool authFailed: false
     property var wallMap: ({})
-    property var placement: ({})
+    // clock position, relative to screen size, shared by ALL outputs
+    property var placement: ({ xf: 0.66, yf: 0.16 })
 
     // clock placement, steered on the lock screen, persisted on correct login
-    function setClockPos(out, x, y) {
-        const p = Object.assign({}, root.placement);
-        p[out] = [Math.round(x), Math.round(y)];
-        root.placement = p;
+    function setClockPos(xf, yf) {
+        root.placement = {
+            xf: Math.max(0, Math.min(1, xf)),
+            yf: Math.max(0, Math.min(1, yf))
+        };
     }
 
     Process {
@@ -47,9 +49,19 @@ ShellRoot {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    root.placement = JSON.parse(text);
+                    const j = JSON.parse(text);
+                    if (typeof j.xf === "number") {
+                        root.placement = { xf: j.xf, yf: j.yf };
+                    } else {
+                        // migrate the old per-connector pixel map (2560x1440)
+                        for (const k in j)
+                            if (Array.isArray(j[k])) {
+                                root.placement = { xf: j[k][0] / 2560, yf: j[k][1] / 1440 };
+                                break;
+                            }
+                    }
                 } catch (e) {
-                    root.placement = {};
+                    root.placement = { xf: 0.66, yf: 0.16 };
                 }
             }
         }
@@ -118,17 +130,23 @@ ShellRoot {
         placementProc.running = true;
     }
 
-    // break-glass: honor logind's Unlock signal (loginctl unlock-session <id>)
+    // logind integration: `loginctl lock-session` engages, `unlock-session`
+    // releases (wlogout's lock button uses the former; break-glass is the latter)
     Process {
         id: logindWatch
         running: true
-        command: ["dbus-monitor", "--system", "type='signal',interface='org.freedesktop.login1.Session',member='Unlock'"]
+        command: ["dbus-monitor", "--system",
+            "type='signal',interface='org.freedesktop.login1.Session',member='Unlock'",
+            "type='signal',interface='org.freedesktop.login1.Session',member='Lock'"]
         stdout: SplitParser {
             onRead: data => {
                 if (data.indexOf("member=Unlock") !== -1 && root.wantLock) {
                     root.wantLock = false;
                     root.authBusy = false;
                     flagClear.running = true;
+                } else if (data.indexOf("member=Lock") !== -1 && !root.wantLock) {
+                    root.wantLock = true;
+                    flagSet.running = true;
                 }
             }
         }
@@ -171,7 +189,10 @@ ShellRoot {
             if (exitCode === 0) {
                 root.wantLock = false;
                 flagClear.running = true;
-                cfgWrite.environment = ["DEPTHLOCK_CFG=" + JSON.stringify(root.placement)];
+                cfgWrite.environment = ["DEPTHLOCK_CFG=" + JSON.stringify({
+                        xf: root.placement.xf,
+                        yf: root.placement.yf
+                    })];
                 cfgWrite.running = true; // persist the steered clock placement
             } else {
                 root.authFailed = true;
