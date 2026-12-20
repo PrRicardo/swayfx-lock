@@ -110,11 +110,12 @@ WlSessionLockSurface {
                     // `focus: true` is not enough — force the active-focus chain
                     // inside this surface's own window.
                     Component.onCompleted: forceActiveFocus()
-                    onAccepted: {
-                        if (text.length > 0 && !lockRoot.authBusy)
-                            lockRoot.submitPassword(text);
-                    }
-                    Keys.onEscapePressed: text = ""
+                    // mirrored typing: every surface shares the same password text
+                    text: lockRoot.pwText
+                    onTextChanged: if (text !== lockRoot.pwText)
+                        lockRoot.pwText = text
+                    onAccepted: lockRoot.submitPassword()
+                    Keys.onEscapePressed: lockRoot.pwText = ""
                 }
 
                 Text {

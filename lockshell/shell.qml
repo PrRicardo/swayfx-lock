@@ -106,24 +106,36 @@ ShellRoot {
         }
     }
 
-    // shared auth: one attempt at a time; every surface delegates here
-    function submitPassword(pw) {
-        if (root.authBusy || pw.length === 0)
+    // shared auth: one attempt at a time; every surface delegates here.
+    // The password text is mirrored across all surfaces via pwText.
+    property string pwText: ""
+
+    // Noctaria's helper wire format: u8 version, u32 byte-length (LE),
+    // password bytes. Exit codes: 0 success, 1 auth failed, 2 protocol error.
+    function pamFrame(pw) {
+        const byteLen = encodeURIComponent(pw).length; // UTF-8 byte count
+        return String.fromCharCode(1, byteLen & 255, (byteLen >> 8) & 255, 0, 0) + pw;
+    }
+
+    function submitPassword() {
+        if (root.authBusy || root.pwText.length === 0)
             return;
         root.authBusy = true;
         root.authFailed = false;
-        pamProc.environment = ["DEPTHLOCK_PW=" + pw];
+        pamProc.environment = ["DEPTHLOCK_FRAME=" + pamFrame(root.pwText)];
         pamProc.running = true;
     }
 
     Process {
         id: pamProc
-        command: ["sh", "-c", "printf '%s\\n' \"$DEPTHLOCK_PW\" | /usr/lib/noctalia/noctalia-pam-helper"]
+        // the frame rides the environment (never argv); sh pipes it to the helper
+        command: ["sh", "-c", "printf %s \"$DEPTHLOCK_FRAME\" | /usr/lib/noctalia/noctalia-pam-helper"]
         stdout: StdioCollector {}
         stderr: StdioCollector {}
 
         onExited: {
             root.authBusy = false;
+            root.pwText = ""; // clear every surface's field
             if (exitCode === 0) {
                 root.wantLock = false;
                 flagClear.running = true;
