@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# wallcut — regenerate the lock-screen subject canvases for Noctalia.
+#
+#   wallcut [connector]   cut + composite (one output or all)
+#   wallcut hook          same, flocked, for the wallpaper_changed hook,
+#                         followed by a config reload so stickers re-read files
+#   wallcut cache         show cached artifacts
+#
+# Requires the venv at ~/.local/share/depthlock/venv (rembg[cpu]).
+set -euo pipefail
+
+VENV="$HOME/.local/share/depthlock/venv"
+PY="$VENV/bin/python"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEEPCUT="$HERE/lib/depthcut.py"
+
+if [[ ! -x "$PY" ]]; then
+    echo "wallcut: venv missing at $VENV" >&2
+    echo "wallcut: create it with:  python -m venv $VENV && $VENV/bin/pip install 'rembg[cpu]'" >&2
+    exit 1
+fi
+
+case "${1:-}" in
+    hook)
+        exec 9>"${XDG_RUNTIME_DIR:-/tmp}/depthcut.lock"
+        flock 9
+        sleep 1                       # let settings.toml settle after the change
+        "$PY" "$DEEPCUT" regen
+        noctalia msg config-reload >/dev/null 2>&1 || true
+        ;;
+    cache)
+        ls -lh "$HOME/.local/share/depthlock/cache/" "$HOME/.local/share/depthlock/" 2>/dev/null || true
+        ;;
+    ""|regen)
+        args=()
+        [[ -n "${2:-}" ]] && args+=(--output "$2")
+        exec "$PY" "$DEEPCUT" regen "${args[@]}"
+        ;;
+    *)
+        echo "usage: wallcut [connector] | wallcut hook | wallcut cache" >&2
+        exit 2
+        ;;
+esac
