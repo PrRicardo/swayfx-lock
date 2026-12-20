@@ -29,11 +29,33 @@ ShellRoot {
 
     readonly property string flagFile: (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/depthlock.locked"
     property bool wantLock: false
+    property real reveal: 0 // 0..1 content fade level, animated per surface
     property bool authBusy: false
     property bool authFailed: false
     property var wallMap: ({})
     // clock position, relative to screen size, shared by ALL outputs
     property var placement: ({ xf: 0.66, yf: 0.16 })
+
+    // fade out, then release the session lock once the animation is done
+    function beginRelease() {
+        root.reveal = 0;
+        releaseTimer.restart();
+    }
+
+    Timer {
+        id: revealTimer
+        interval: 150
+        onTriggered: root.reveal = 1
+    }
+
+    Timer {
+        id: releaseTimer
+        interval: 420
+        onTriggered: {
+            root.wantLock = false;
+            flagClear.running = true;
+        }
+    }
 
     // clock placement, steered on the lock screen, persisted on correct login
     function setClockPos(xf, yf) {
@@ -123,8 +145,10 @@ ShellRoot {
         }
     }
 
-    onWantLockChanged: if (wantLock)
+    onWantLockChanged: if (wantLock) {
         wallMapProc.running = true
+        revealTimer.restart()
+    }
     Component.onCompleted: {
         wallMapProc.running = true;
         flagCheck.running = true;
@@ -142,9 +166,7 @@ ShellRoot {
         stdout: SplitParser {
             onRead: data => {
                 if (data.indexOf("member=Unlock") !== -1 && root.wantLock) {
-                    root.wantLock = false;
-                    root.authBusy = false;
-                    flagClear.running = true;
+                    root.beginRelease();
                 } else if (data.indexOf("member=Lock") !== -1 && !root.wantLock) {
                     root.wantLock = true;
                     flagSet.running = true;
@@ -188,13 +210,12 @@ ShellRoot {
             root.authBusy = false;
             root.pwText = ""; // clear every surface's field
             if (exitCode === 0) {
-                root.wantLock = false;
-                flagClear.running = true;
                 cfgWrite.environment = ["DEPTHLOCK_CFG=" + JSON.stringify({
                         xf: root.placement.xf,
                         yf: root.placement.yf
                     })];
                 cfgWrite.running = true; // persist the steered clock placement
+                root.beginRelease(); // fade out, then release
             } else {
                 root.authFailed = true;
                 authFailTimer.restart();

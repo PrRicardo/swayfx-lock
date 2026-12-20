@@ -30,6 +30,13 @@ WlSessionLockSurface {
             id: contentRoot
 
             anchors.fill: parent
+            opacity: lockRoot.reveal
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 400
+                    easing.type: Easing.OutCubic
+                }
+            }
 
             readonly property bool showAuth: lockRoot.pwText.length > 0 || lockRoot.authBusy || lockRoot.authFailed
 
