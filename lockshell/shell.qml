@@ -5,10 +5,19 @@
 // bar. Auth runs Noctalia's PAM helper with the password passed through the
 // environment (never argv, so `ps` can't see it).
 //
+// Recovery (the 2026-12-20 lockout lessons):
+// - A runtime-dir flag (/run/user/$UID/depthlock.locked, cleared on
+//   logout/reboot) records "locked". On daemon restart the flag re-acquires
+//   the lock WITH a working password field — a crashed daemon can never
+//   leave the session red-locked without a way back in.
+// - logind's Unlock signal is honored: `loginctl unlock-session <id>`
+//   releases our lock, like Noctalia does. Always pass an explicit session
+//   id — the no-ID form signals ALL sessions.
+//
 // Control: quickshell IpcHandler target "depthlock"
 //   qs ipc -p ~/Documents/Coding/noctalia-depthlock/lockshell call depthlock lock
 //   qs ipc -p ~/Documents/Coding/noctalia-depthlock/lockshell call depthlock status
-//   (unlock is test-only — see README)
+// Break-glass: loginctl unlock-session <session-id>
 
 import Quickshell
 import Quickshell.Io
@@ -18,6 +27,7 @@ import QtQuick
 ShellRoot {
     id: root
 
+    readonly property string flagFile: (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/depthlock.locked"
     property bool wantLock: false
     property bool authBusy: false
     property bool authFailed: false
@@ -28,17 +38,34 @@ ShellRoot {
 
         function lock() {
             root.wantLock = true;
+            flagSet.running = true;
             return "locking";
-        }
-
-        function unlock() {
-            root.wantLock = false;
-            return "unlocked (test-only path, see README)";
         }
 
         function status() {
             return root.wantLock ? "locked" : "unlocked";
         }
+    }
+
+    // startup: re-acquire if the flag says the session was locked when we died
+    Process {
+        id: flagCheck
+        command: ["sh", "-c", "test -f \"$XDG_RUNTIME_DIR/depthlock.locked\" && echo LOCKED"]
+        stdout: StdioCollector {
+            onStreamFinished: if (text.indexOf("LOCKED") !== -1) {
+                root.wantLock = true;
+            }
+        }
+    }
+
+    Process {
+        id: flagSet
+        command: ["sh", "-c", "touch \"$XDG_RUNTIME_DIR/depthlock.locked\""]
+    }
+
+    Process {
+        id: flagClear
+        command: ["sh", "-c", "rm -f \"$XDG_RUNTIME_DIR/depthlock.locked\""]
     }
 
     // per-connector wallpaper map, refreshed at start and on every lock
@@ -58,7 +85,25 @@ ShellRoot {
 
     onWantLockChanged: if (wantLock)
         wallMapProc.running = true
-    Component.onCompleted: wallMapProc.running = true
+    Component.onCompleted: {
+        wallMapProc.running = true;
+        flagCheck.running = true;
+    }
+
+    // break-glass: honor logind's Unlock signal (loginctl unlock-session <id>)
+    Process {
+        id: logindWatch
+        command: ["dbus-monitor", "--system", "type='signal',interface='org.freedesktop.login1.Session',member='Unlock'"]
+        stdout: SplitParser {
+            onRead: data => {
+                if (data.indexOf("member=Unlock") !== -1 && root.wantLock) {
+                    root.wantLock = false;
+                    root.authBusy = false;
+                    flagClear.running = true;
+                }
+            }
+        }
+    }
 
     // shared auth: one attempt at a time; every surface delegates here
     function submitPassword(pw) {
@@ -80,6 +125,7 @@ ShellRoot {
             root.authBusy = false;
             if (exitCode === 0) {
                 root.wantLock = false;
+                flagClear.running = true;
             } else {
                 root.authFailed = true;
             }

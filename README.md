@@ -91,9 +91,18 @@ Cut-quality previews: `~/.local/share/depthlock/preview-<out>.jpg`
   ext-session-lock (same-user screencopy); unlock via
   `loginctl unlock-session <id>` (wayland session id from
   `loginctl list-sessions`).
-- The `/tmp/opencode/gallery-old` webserver survived its session as a zombie
+- **Session-lock incidents (2026-12-20, do not re-trip):** killing the lock
+  daemon leaves sway red-locked (compositor keeps the session locked after
+  client death — by protocol). Recovery: a NEW lock client must acquire the
+  lock and release it (Noctalia via `WAYLAND_DISPLAY=<sock> noctalia msg
+  session lock`, then `loginctl unlock-session <id>`), or the hardened
+  depthlock daemon on restart. `loginctl unlock-session` without an ID
+  signals ALL sessions. Two sway sessions share one systemd manager
+  environment: the last-imported `WAYLAND_DISPLAY` wins, so daemon-IPC
+  calls without an explicit socket may hit the wrong session.
+- **The `/tmp/opencode/gallery-old` webserver survived its session as a zombie
   serving a stale directory: a fresh `python3 -m http.server` from any
-  current shell serves the live files (see Gallery below).
+  current shell serves the live files (see Gallery below).**
 
 ## Lockshell (custom lockscreen, the qylock technique)
 
@@ -127,11 +136,20 @@ qs ipc -p ~/Documents/Coding/noctalia-depthlock/lockshell call depthlock status
 #                        command = "qs ipc -p ~/Documents/Coding/noctalia-depthlock/lockshell call depthlock lock"
 ```
 
-Crash safety: `Restart=always`; if the daemon dies while locked, the
-compositor keeps the session locked (protocol guarantee) and the restarted
-daemon re-acquires on `wantLock`. The IPC `unlock` verb is test-only — any
-same-user process could call it, so remove it for daily use if that threat
-model matters to you.
+Crash safety (hardened after the 2026-12-20 lockout):
+- A runtime-dir flag (`/run/user/$UID/depthlock.locked`) records "locked". A
+  killed daemon + systemd restart re-acquires the lock **with a working
+  password field** — a dead locker can no longer leave the session red with
+  no way back in. The flag lives in the runtime dir, so it never locks a
+  freshly booted session.
+- logind's `Unlock` signal is honored: `loginctl unlock-session <id>`
+  releases the lock, like Noctalia does. Always pass an **explicit session
+  id** — the no-ID form signals all sessions.
+- The unit gates on `$WAYLAND_DISPLAY` (`ExecStartPre`) and has
+  `StartLimitIntervalSec=0`: the systemd user manager only learns
+  `WAYLAND_DISPLAY` when the session imports it, and starting earlier meant
+  a daemon with no compositor.
+- The test-only `unlock` IPC was removed; the break-glass is `loginctl`.
 
 ## Gallery
 
