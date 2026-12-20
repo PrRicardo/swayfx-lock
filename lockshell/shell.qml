@@ -69,7 +69,8 @@ ShellRoot {
 
     Process {
         id: cfgWrite
-        command: ["sh", "-c", "mkdir -p \"$HOME/.config/depthlock\" && printf %s \"$DEPTHLOCK_CFG\" > \"$HOME/.config/depthlock/placement.json\""]
+        // never clobber the file with an empty frame (write race guard)
+        command: ["sh", "-c", "test -n \"$DEPTHLOCK_CFG\" && mkdir -p \"$HOME/.config/depthlock\" && printf %s \"$DEPTHLOCK_CFG\" > \"$HOME/.config/depthlock/placement.json\""]
     }
 
     IpcHandler {
