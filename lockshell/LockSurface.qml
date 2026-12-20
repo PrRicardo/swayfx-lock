@@ -38,22 +38,31 @@ WlSessionLockSurface {
                 smooth: true
             }
 
-            // -- layer 2: giant clock --
-            Text {
-                id: clock
+            // -- layer 2: giant clock on a tinted plate --
+            Rectangle {
+                id: clockPlate
 
-                property date now: new Date()
-
-                text: Qt.formatDateTime(now, "HH:mm")
                 x: parent.width * 0.66 - width / 2
                 y: parent.height * 0.16
-                horizontalAlignment: Text.AlignHCenter
-                font.pixelSize: parent.height * 0.22
-                font.weight: Font.Thin
-                font.letterSpacing: 4
-                color: "#FFFFFF"
-                style: Text.Raised
-                styleColor: "#59000000"
+                width: clock.implicitWidth + 88
+                height: clock.implicitHeight + 44
+                radius: 20
+                color: "#8C15151A"
+
+                Text {
+                    id: clock
+
+                    property date now: new Date()
+
+                    anchors.centerIn: parent
+                    text: Qt.formatDateTime(now, "HH:mm")
+                    font.pixelSize: surface.height * 0.16
+                    font.weight: Font.Thin
+                    font.letterSpacing: 4
+                    color: "#FFFFFF"
+                    style: Text.Raised
+                    styleColor: "#59000000"
+                }
             }
 
             Timer {
@@ -98,9 +107,7 @@ WlSessionLockSurface {
                 height: 92
                 radius: 16
                 color: "#B3151518"
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 72
+                anchors.centerIn: parent
                 opacity: parent.showAuth ? 1 : 0
                 Behavior on opacity {
                     NumberAnimation { duration: 160 }
