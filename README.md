@@ -61,16 +61,19 @@ Cut-quality previews: `~/.local/share/depthlock/preview-<out>.jpg`
 
 ## Quirks discovered (do not re-trip on these)
 
-- **Clock opacity quirk (Noctalia 5.8.0):** the lockscreen clock's fade-in
-  freezes at ~13% opacity (flat `#3D3D3D`) because the lock surface stops
-  rendering ~1.5 s after lock ("lock surface ready for sleep") and widget
-  spawn animations only advance on rendered frames. Config color
-  (`color = "#FFFFFF"` or any hex) is ignored while frozen; one early render
-  came out white. Workaround in place: invisible per-output "tick driver"
-  widgets (`depth-tick@<out>`, `type = "clock"`, `format = "{:%S}"`,
-  `color = "#00000000"`) whose per-second `wantsSecondTicks` updates keep
-  frames flowing. If a future Noctalia fixes the freeze, the tickers can be
-  deleted. Suspected upstream bug — worth reporting with the screenshots.
+- **Clock fade-in freeze (Noctalia 5.8.0, suspected upstream bug):** the
+  lockscreen clock's spawn fade-in freezes at ~25% opacity — flat neutral
+  gray (#3D-#42) — and the configured `color` is ignored while frozen.
+  The lock surface stops rendering ~1.5 s after lock ("lock surface ready
+  for sleep") and nothing revives the animation. Ruled out as causes:
+  explicit hex colors, shadow on/off, 8 s waits, transitions off /
+  fade-only, grace periods, per-second tick-driver widgets, continuous
+  frame-tick driver widgets (transparent audio_visualizer). Exactly one
+  early render came out pure white (255) and never reproduced. The sticker
+  (static image) is unaffected — only the animating clock suffers.
+  The tint overlay renders BELOW the widget layer, so it is not a dimming
+  of widget content. Worth an upstream report with our screenshots:
+  https://github.com/noctalia-dev/noctalia/issues
 - **Clock text scales to its box** (the "fitted scale" box-fit pass), so the
   iOS-scale size is pure config: `box_height` ≈ 1.5× the wanted glyph height.
 - Lockscreen widgets' settings live in the editor-owned
@@ -88,6 +91,9 @@ Cut-quality previews: `~/.local/share/depthlock/preview-<out>.jpg`
   ext-session-lock (same-user screencopy); unlock via
   `loginctl unlock-session <id>` (wayland session id from
   `loginctl list-sessions`).
+- The `/tmp/opencode/gallery-old` webserver survived its session as a zombie
+  serving a stale directory: a fresh `python3 -m http.server` from any
+  current shell serves the live files (see Gallery below).
 
 ## Gallery
 
