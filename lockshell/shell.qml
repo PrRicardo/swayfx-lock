@@ -128,8 +128,12 @@ ShellRoot {
 
     Process {
         id: pamProc
-        // the frame rides the environment (never argv); sh pipes it to the helper
-        command: ["sh", "-c", "printf %s \"$DEPTHLOCK_FRAME\" | /usr/lib/noctalia/noctalia-pam-helper"]
+        // The helper speaks a binary frame: u8 version(1), u32 length (LE),
+        // password bytes. Env vars can't carry the frame (it contains NUL
+        // bytes), so the password rides the env and python builds + pipes
+        // the frame — nothing sensitive in argv.
+        command: ["python3", "-c",
+            "import os,sys; pw=os.environ.get('DEPTHLOCK_PW','').encode(); sys.stdout.buffer.write(b'\\x01'+len(pw).to_bytes(4,'little')+pw)"]
         stdout: StdioCollector {}
         stderr: StdioCollector {}
 
