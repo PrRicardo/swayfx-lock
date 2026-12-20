@@ -1,10 +1,17 @@
-# Depth lockscreen widget config (giant clock + subject sticker), preserved
-# 2026-12-20 when reverting to the default lock screen.
-# Paste these tables back into ~/.local/state/noctalia/settings.toml
-# (and merge the widget_order entries) to restore the depth look.
+# Depth lockscreen widget config (giant clock + subject sticker) - CANONICAL.
+# Restore: paste the widget tables into ~/.local/state/noctalia/settings.toml
+# and merge the widget_order entries, then reload. Last verified 2026-12-20.
 
-widget_order = [ "depth-clock@DP-1", "depth-clock@DP-2", "depth-clock@HDMI-A-1", "depth-subject@DP-1", "depth-subject@DP-2", "depth-subject@HDMI-A-1" ]
+widget_order = [
+    "depth-clock@DP-1",
+    "depth-clock@DP-2",
+    "depth-clock@HDMI-A-1",
+    "depth-subject@DP-1",
+    "depth-subject@DP-2",
+    "depth-subject@HDMI-A-1"
+]
 
+    [lockscreen_widgets.widget."depth-clock@DP-1"]
     box_height = 520.0
     box_width = 2200.0
     cx = 1750.0
@@ -15,7 +22,7 @@ widget_order = [ "depth-clock@DP-1", "depth-clock@DP-2", "depth-clock@HDMI-A-1",
     rotation = 0.0
     type = "clock"
 
-
+        [lockscreen_widgets.widget."depth-clock@DP-1".settings]
         background = false
         center_text = true
         clock_style = "digital"
@@ -23,45 +30,7 @@ widget_order = [ "depth-clock@DP-1", "depth-clock@DP-2", "depth-clock@HDMI-A-1",
         format = "{:%H:%M}"
         shadow = true
 
-
-    box_height = 520.0
-    box_width = 2200.0
-    cx = 1750.0
-    cy = 320.0
-    output = "DP-2"
-    placement_height = 1440.0
-    placement_width = 2560.0
-    rotation = 0.0
-    type = "clock"
-
-
-        background = false
-        center_text = true
-        clock_style = "digital"
-        color = "#FFFFFF"
-        format = "{:%H:%M}"
-        shadow = true
-
-
-    box_height = 520.0
-    box_width = 2200.0
-    cx = 1750.0
-    cy = 320.0
-    output = "HDMI-A-1"
-    placement_height = 1440.0
-    placement_width = 2560.0
-    rotation = 0.0
-    type = "clock"
-
-
-        background = false
-        center_text = true
-        clock_style = "digital"
-        color = "#FFFFFF"
-        format = "{:%H:%M}"
-        shadow = true
-
-
+    [lockscreen_widgets.widget."depth-subject@DP-1"]
     box_height = 1440.0
     box_width = 2560.0
     cx = 1280.0
@@ -72,10 +41,30 @@ widget_order = [ "depth-clock@DP-1", "depth-clock@DP-2", "depth-clock@HDMI-A-1",
     rotation = 0.0
     type = "sticker"
 
-
+        [lockscreen_widgets.widget."depth-subject@DP-1".settings]
         image_path = "/home/ricardo/.local/share/depthlock/subject-DP-1.png"
+        opacity = 1.0
 
+    [lockscreen_widgets.widget."depth-clock@DP-2"]
+    box_height = 520.0
+    box_width = 2200.0
+    cx = 1750.0
+    cy = 320.0
+    output = "DP-2"
+    placement_height = 1440.0
+    placement_width = 2560.0
+    rotation = 0.0
+    type = "clock"
 
+        [lockscreen_widgets.widget."depth-clock@DP-2".settings]
+        background = false
+        center_text = true
+        clock_style = "digital"
+        color = "#FFFFFF"
+        format = "{:%H:%M}"
+        shadow = true
+
+    [lockscreen_widgets.widget."depth-subject@DP-2"]
     box_height = 1440.0
     box_width = 2560.0
     cx = 1280.0
@@ -86,10 +75,30 @@ widget_order = [ "depth-clock@DP-1", "depth-clock@DP-2", "depth-clock@HDMI-A-1",
     rotation = 0.0
     type = "sticker"
 
-
+        [lockscreen_widgets.widget."depth-subject@DP-2".settings]
         image_path = "/home/ricardo/.local/share/depthlock/subject-DP-2.png"
+        opacity = 1.0
 
+    [lockscreen_widgets.widget."depth-clock@HDMI-A-1"]
+    box_height = 520.0
+    box_width = 2200.0
+    cx = 1750.0
+    cy = 320.0
+    output = "HDMI-A-1"
+    placement_height = 1440.0
+    placement_width = 2560.0
+    rotation = 0.0
+    type = "clock"
 
+        [lockscreen_widgets.widget."depth-clock@HDMI-A-1".settings]
+        background = false
+        center_text = true
+        clock_style = "digital"
+        color = "#FFFFFF"
+        format = "{:%H:%M}"
+        shadow = true
+
+    [lockscreen_widgets.widget."depth-subject@HDMI-A-1"]
     box_height = 1440.0
     box_width = 2560.0
     cx = 1280.0
@@ -100,6 +109,7 @@ widget_order = [ "depth-clock@DP-1", "depth-clock@DP-2", "depth-clock@HDMI-A-1",
     rotation = 0.0
     type = "sticker"
 
-
+        [lockscreen_widgets.widget."depth-subject@HDMI-A-1".settings]
         image_path = "/home/ricardo/.local/share/depthlock/subject-HDMI-A-1.png"
+        opacity = 1.0
 
