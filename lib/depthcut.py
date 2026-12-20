@@ -94,6 +94,20 @@ def composite(src: Path, cut: Path, out_w: int, out_h: int, dst: Path) -> None:
     sw, sh = round(img.width * s), round(img.height * s)
     x, y = (sw - out_w) // 2, (sh - out_h) // 2
     canvas = img.resize((sw, sh), Image.LANCZOS).crop((x, y, x + out_w, y + out_h))
+
+    # Harden the alpha channel: zero the feathered fringe so layers behind
+    # (the clock plate) don't bleed through semi-transparent subject pixels,
+    # while keeping a short ramp for anti-aliased edges.
+    # DEPTHCUT_ALPHA_HARD=0 disables the pass.
+    hard = int(os.environ.get("DEPTHCUT_ALPHA_HARD", "110"))
+    if hard > 0:
+        floor = 28
+        lut = [
+            0 if a <= floor else (255 if a >= hard else round((a - floor) * 255 / (hard - floor)))
+            for a in range(256)
+        ]
+        canvas.putalpha(canvas.getchannel("A").point(lut))
+
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_suffix(".tmp.png")
     canvas.save(tmp)

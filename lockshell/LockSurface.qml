@@ -58,6 +58,7 @@ WlSessionLockSurface {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 smooth: true
+                cache: false
             }
 
             // -- layer 2: giant clock on a tinted plate (steerable) --
@@ -100,6 +101,7 @@ WlSessionLockSurface {
                 source: "file:///home/ricardo/.local/share/depthlock/subject-" + surface.out + ".png"
                 asynchronous: true
                 smooth: true
+                cache: false
             }
 
             // -- layer 4: auth UI — invisible until typing starts; the field
