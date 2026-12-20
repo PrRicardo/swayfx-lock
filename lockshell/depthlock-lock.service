@@ -1,0 +1,11 @@
+[Unit]
+Description=depthlock — custom lockscreen (quickshell ext-session-lock)
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/qs -p /home/ricardo/Documents/Coding/noctalia-depthlock/lockshell
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

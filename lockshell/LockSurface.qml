@@ -1,0 +1,127 @@
+// One lock surface per output, instantiated by WlSessionLock.
+// Layer sandwich: wallpaper (crisp) -> giant clock -> subject cutout -> auth.
+// Content is Loader-gated: the surface width is 0 until the compositor
+// configures it, and QML emits change signals during construction (picker
+// lesson) — building before that fires layouts with garbage geometry.
+
+import Quickshell
+import Quickshell.Wayland
+import QtQuick
+
+WlSessionLockSurface {
+    id: surface
+
+    required property var lockRoot
+    readonly property string out: screen ? screen.name : ""
+
+    color: "#050508"
+
+    Loader {
+        id: content
+        active: surface.width > 100
+        anchors.fill: parent
+        sourceComponent: contentComponent
+    }
+
+    Component {
+        id: contentComponent
+
+        Item {
+            anchors.fill: parent
+
+            // -- layer 1: wallpaper, crisp, cover-fit (same math as the canvas) --
+            Image {
+                anchors.fill: parent
+                source: lockRoot.wallMap[surface.out] || ""
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                smooth: true
+            }
+
+            // -- layer 2: giant clock --
+            Text {
+                id: clock
+
+                property date now: new Date()
+
+                text: Qt.formatDateTime(now, "HH:mm")
+                x: parent.width * 0.66 - width / 2
+                y: parent.height * 0.16
+                horizontalAlignment: Text.AlignHCenter
+                font.pixelSize: parent.height * 0.22
+                font.weight: Font.Thin
+                font.letterSpacing: 4
+                color: "#FFFFFF"
+                style: Text.Raised
+                styleColor: "#59000000"
+            }
+
+            Timer {
+                interval: 1000
+                running: true
+                triggeredOnStart: true
+                onTriggered: clock.now = new Date()
+            }
+
+            // -- layer 3: subject cutout (canvas is output-sized -> 1:1) --
+            Image {
+                anchors.fill: parent
+                source: "file:///home/ricardo/.local/share/depthlock/subject-" + surface.out + ".png"
+                asynchronous: true
+                smooth: true
+            }
+
+            // -- layer 4: auth bar --
+            Text {
+                id: status
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: authBar.top
+                anchors.bottomMargin: 14
+                text: lockRoot.authBusy ? "Authenticating…" : (lockRoot.authFailed ? "Wrong password" : "")
+                color: lockRoot.authFailed ? "#FF8A93" : "#E8E2EE"
+                font.pixelSize: 22
+                style: Text.Raised
+                styleColor: "#66000000"
+            }
+
+            Rectangle {
+                id: authBar
+
+                width: Math.min(620, parent.width * 0.5)
+                height: 92
+                radius: 16
+                color: "#B3151518"
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 72
+
+                TextInput {
+                    id: pwField
+
+                    anchors.fill: parent
+                    anchors.leftMargin: 24
+                    anchors.rightMargin: 24
+                    echoMode: TextInput.Password
+                    font.pixelSize: 28
+                    color: "#FFFFFF"
+                    verticalAlignment: TextInput.AlignVCenter
+                    focus: true
+                    onAccepted: {
+                        if (text.length > 0 && !lockRoot.authBusy)
+                            lockRoot.submitPassword(text);
+                    }
+                    Keys.onEscapePressed: text = ""
+                }
+
+                Text {
+                    anchors.left: pwField.left
+                    anchors.verticalCenter: pwField.verticalCenter
+                    visible: pwField.text.length === 0
+                    text: "Password — Enter to unlock"
+                    color: "#80FFFFFF"
+                    font.pixelSize: 28
+                }
+            }
+        }
+    }
+}

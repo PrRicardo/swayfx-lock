@@ -95,6 +95,44 @@ Cut-quality previews: `~/.local/share/depthlock/preview-<out>.jpg`
   serving a stale directory: a fresh `python3 -m http.server` from any
   current shell serves the live files (see Gallery below).
 
+## Lockshell (custom lockscreen, the qylock technique)
+
+`lockshell/` — a standalone quickshell daemon speaking `ext-session-lock-v1`
+directly (same technique as Ryoku's qylock). Exists because Noctalia 5.8.0's
+built-in lockscreen clock freezes mid-fade (see quirks); here every layer is
+our own QML and nothing freezes.
+
+Layer sandwich per output, rendered by `LockSurface.qml` (instantiated per
+screen by `WlSessionLock`): crisp wallpaper (`walls.json`, written by
+`wallcut`) → giant `Text` clock → subject cutout canvas → auth bar.
+Auth shells out to Noctalia's PAM helper with the password passed through the
+environment (`DEPTHLOCK_PW` → `sh -c` printf pipe) — never argv, so `ps`
+can't see it.
+
+```sh
+# install
+cp lockshell/depthlock-lock.service ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now depthlock-lock
+
+# test (Noctalia's lock must not be engaged at that moment)
+qs ipc -p ~/Documents/Coding/noctalia-depthlock/lockshell call depthlock lock
+qs ipc -p ~/Documents/Coding/noctalia-depthlock/lockshell call depthlock status
+
+# cutover (after validating): disable Noctalia's lockscreen
+#   [lockscreen] enabled = false in ~/.config/noctalia/depthlock.toml
+# re-point the sway bind + add an idle behavior:
+#   bindsym $mod+Shift+x exec qs ipc -p ~/Documents/Coding/noctalia-depthlock/lockshell call depthlock lock
+#   [idle.behavior.lock] timeout = 300
+#                        action = "command"
+#                        command = "qs ipc -p ~/Documents/Coding/noctalia-depthlock/lockshell call depthlock lock"
+```
+
+Crash safety: `Restart=always`; if the daemon dies while locked, the
+compositor keeps the session locked (protocol guarantee) and the restarted
+daemon re-acquires on `wantLock`. The IPC `unlock` verb is test-only — any
+same-user process could call it, so remove it for daily use if that threat
+model matters to you.
+
 ## Gallery
 
 Screenshots served by the existing webserver (python http.server :8000,

@@ -109,6 +109,7 @@ def regen(only: str | None = None) -> int:
         return 1
 
     made = 0
+    walls: dict[str, str] = {}
     for o in sway_outputs():
         conn = o["name"]
         if not o.get("active"):
@@ -121,6 +122,8 @@ def regen(only: str | None = None) -> int:
             continue
 
         path = (monitors.get(conn) or {}).get("path") or default
+        if path and not path.startswith("color:"):
+            walls[conn] = path
         dst = SHARE / f"subject-{conn}.png"
         if not path or path.startswith("color:"):
             if dst.exists():
@@ -137,6 +140,14 @@ def regen(only: str | None = None) -> int:
             cut_subject(src, cut)
         composite(src, cut, out_w, out_h, dst)
         made += 1
+
+    # per-connector wallpaper map for the lockshell daemon (read at lock time)
+    if walls:
+        WALLS = SHARE / "walls.json"
+        tmp = WALLS.with_suffix(".tmp")
+        tmp.write_text(json.dumps(walls, indent=1))
+        tmp.replace(WALLS)
+        log(f"walls.json: {len(walls)} outputs")
     return 0 if made else 1
 
 
