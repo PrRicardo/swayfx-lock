@@ -36,13 +36,13 @@ ShellRoot {
     IpcHandler {
         target: "depthlock"
 
-        function lock() {
+        function lock(): string {
             root.wantLock = true;
             flagSet.running = true;
             return "locking";
         }
 
-        function status() {
+        function status(): string {
             return root.wantLock ? "locked" : "unlocked";
         }
     }

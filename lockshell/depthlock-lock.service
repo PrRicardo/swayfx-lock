@@ -1,4 +1,5 @@
 [Unit]
+StartLimitIntervalSec=0
 Description=depthlock — custom lockscreen (quickshell ext-session-lock)
 PartOf=graphical-session.target
 
@@ -10,7 +11,7 @@ ExecStartPre=/bin/sh -c 'test -n "$WAYLAND_DISPLAY"'
 ExecStart=/usr/bin/qs -p %h/Documents/Coding/noctalia-depthlock/lockshell
 Restart=always
 RestartSec=2
-StartLimitIntervalSec=0
+
 
 [Install]
 WantedBy=graphical-session.target
