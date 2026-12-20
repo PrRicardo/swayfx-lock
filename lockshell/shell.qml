@@ -93,6 +93,7 @@ ShellRoot {
     // break-glass: honor logind's Unlock signal (loginctl unlock-session <id>)
     Process {
         id: logindWatch
+        running: true
         command: ["dbus-monitor", "--system", "type='signal',interface='org.freedesktop.login1.Session',member='Unlock'"]
         stdout: SplitParser {
             onRead: data => {

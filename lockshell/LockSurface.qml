@@ -106,6 +106,10 @@ WlSessionLockSurface {
                     color: "#FFFFFF"
                     verticalAlignment: TextInput.AlignVCenter
                     focus: true
+                    // lock surfaces never become "active" Qt windows, so plain
+                    // `focus: true` is not enough — force the active-focus chain
+                    // inside this surface's own window.
+                    Component.onCompleted: forceActiveFocus()
                     onAccepted: {
                         if (text.length > 0 && !lockRoot.authBusy)
                             lockRoot.submitPassword(text);
