@@ -179,30 +179,26 @@ ShellRoot {
     // The password text is mirrored across all surfaces via pwText.
     property string pwText: ""
 
-    // Noctaria's helper wire format: u8 version, u32 byte-length (LE),
-    // password bytes. Exit codes: 0 success, 1 auth failed, 2 protocol error.
-    function pamFrame(pw) {
-        const byteLen = encodeURIComponent(pw).length; // UTF-8 byte count
-        return String.fromCharCode(1, byteLen & 255, (byteLen >> 8) & 255, 0, 0) + pw;
-    }
-
     function submitPassword() {
         if (root.authBusy || root.pwText.length === 0)
             return;
         root.authBusy = true;
         root.authFailed = false;
-        pamProc.environment = ["DEPTHLOCK_FRAME=" + pamFrame(root.pwText)];
+        // The raw password rides the env (never argv, so ps can't see it);
+        // python builds the binary frame and pipes it to the helper — the
+        // frame contains NUL bytes and cannot travel via the environment.
+        pamProc.environment = ["DEPTHLOCK_PW=" + root.pwText];
         pamProc.running = true;
     }
 
     Process {
         id: pamProc
         // The helper speaks a binary frame: u8 version(1), u32 length (LE),
-        // password bytes. Env vars can't carry the frame (it contains NUL
-        // bytes), so the password rides the env and python builds + pipes
-        // the frame — nothing sensitive in argv.
-        command: ["python3", "-c",
-            "import os,sys; pw=os.environ.get('DEPTHLOCK_PW','').encode(); sys.stdout.buffer.write(b'\\x01'+len(pw).to_bytes(4,'little')+pw)"]
+        // password bytes; exit codes 0 success, 1 auth failed, 2 protocol
+        // error. Python builds the frame (NUL-safe) and pipes it into the
+        // helper — the pipeline exit status is the helper's.
+        command: ["sh", "-c",
+            "python3 -c 'import os,sys; pw=os.environ.get(\"DEPTHLOCK_PW\",\"\").encode(); sys.stdout.buffer.write(b\"\\x01\"+len(pw).to_bytes(4,\"little\")+pw)' | /usr/lib/noctalia/noctalia-pam-helper"]
         stdout: StdioCollector {}
         stderr: StdioCollector {}
 
