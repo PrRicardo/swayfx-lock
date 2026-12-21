@@ -74,7 +74,10 @@ WlSessionLockSurface {
 
                     anchors.centerIn: parent
                     text: Qt.formatDateTime(now, "HH:mm")
-                    font.pixelSize: surface.height * 0.16
+                    // scale from the SMALLEST dimension so the clock keeps
+                    // its proportions on rotated/scaled outputs — surface
+                    // .height alone blew it up on the portrait monitor
+                    font.pixelSize: Math.min(surface.width, surface.height) * 0.16
                     font.weight: Font.Thin
                     font.letterSpacing: 4
                     color: "#FFFFFF"
@@ -90,7 +93,8 @@ WlSessionLockSurface {
                 onTriggered: clock.now = new Date()
             }
 
-            // -- layer 3: subject cutout (canvas is output-sized -> 1:1) --
+            // -- layer 3: subject cutout (canvas is logical-output-sized
+            // -> 1:1; re-run wallcut after layout/transform changes) --
             Image {
                 anchors.fill: parent
                 source: "file:///home/ricardo/.local/share/depthlock/subject-" + surface.out + ".png"

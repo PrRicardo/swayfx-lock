@@ -7,8 +7,9 @@ Artifacts under ~/.local/share/depthlock/:
   subject-<connector>.png     output-sized transparent canvas (sticker source)
 
 The cover-crop math mirrors Noctalia's fill_mode = "crop": scale to cover,
-centered crop. Geometry is computed in physical pixels so the canvas is crisp
-at any output scale (aspect ratio is identical in logical space).
+centered crop. Geometry is computed in the output's LOGICAL pixels
+(rotation swaps w/h, scale divides) so the canvas matches the lock
+surface 1:1 at any output scale.
 """
 
 import argparse
@@ -134,6 +135,17 @@ def regen(only: str | None = None) -> int:
         out_w, out_h = mode.get("width"), mode.get("height")
         if not out_w or not out_h:
             continue
+        # The lock surface is configured in the output's LOGICAL geometry:
+        # rotation (transform 90/270) swaps width/height, scale divides.
+        # The canvas must match the surface 1:1, or the sticker lands
+        # stretched (the Image fill defaults to Stretch). Re-run wallcut
+        # after any layout/transform change.
+        transform = str(o.get("transform") or "normal")
+        if transform in ("90", "270", "flipped-90", "flipped-270"):
+            out_w, out_h = out_h, out_w
+        scale = o.get("scale") or 1.0
+        out_w = round(out_w / scale)
+        out_h = round(out_h / scale)
 
         path = (monitors.get(conn) or {}).get("path") or default
         if path and not path.startswith("color:"):
