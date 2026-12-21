@@ -41,9 +41,12 @@ WlSessionLockSurface {
             readonly property bool showAuth: lockRoot.pwText.length > 0 || lockRoot.authBusy || lockRoot.authFailed
 
             function moveClock(dx, dy) {
-                const nx = Math.max(0, Math.min(parent.width - clockPlate.width, clockPlate.x + dx));
-                const ny = Math.max(0, Math.min(parent.height - clockPlate.height, clockPlate.y + dy));
-                lockRoot.setClockPos(nx / parent.width, ny / parent.height);
+                // pixel steps on this surface -> fraction of the available
+                // movement space, so every monitor moves consistently
+                const availX = Math.max(1, parent.width - clockPlate.width);
+                const availY = Math.max(1, parent.height - clockPlate.height);
+                lockRoot.setClockPos(lockRoot.placement.xf + dx / availX,
+                                     lockRoot.placement.yf + dy / availY);
             }
 
             // -- layer 1: wallpaper, crisp, cover-fit (same math as the canvas) --
@@ -60,8 +63,12 @@ WlSessionLockSurface {
             Rectangle {
                 id: clockPlate
 
-                x: Math.max(0, Math.min(parent.width - width, lockRoot.placement.xf * parent.width))
-                y: Math.max(0, Math.min(parent.height - height, lockRoot.placement.yf * parent.height))
+                // placement is a fraction of the AVAILABLE movement space
+                // (screen minus plate), so the same xf/yf means the same
+                // relative position on every monitor — an absolute
+                // percentage pinned the portrait monitor's edge early
+                x: lockRoot.placement.xf * Math.max(0, parent.width - width)
+                y: lockRoot.placement.yf * Math.max(0, parent.height - height)
                 width: clock.implicitWidth + 88
                 height: clock.implicitHeight + 44
                 radius: 20

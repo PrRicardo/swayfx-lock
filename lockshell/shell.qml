@@ -33,7 +33,9 @@ ShellRoot {
     property bool authBusy: false
     property bool authFailed: false
     property var wallMap: ({})
-    // clock position, relative to screen size, shared by ALL outputs
+    // clock position, shared by ALL outputs: each value is a fraction of
+    // that output's AVAILABLE movement space (screen minus clock plate),
+    // so 0/1 = edge-to-edge consistently on every monitor.
     property var placement: ({ xf: 0.66, yf: 0.16 })
 
     // fade out, then release the session lock once the animation is done
