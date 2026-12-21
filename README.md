@@ -142,7 +142,13 @@ our own QML and nothing freezes.
 
 Layer sandwich per output, rendered by `LockSurface.qml` (instantiated per
 screen by `WlSessionLock`): crisp wallpaper (`walls.json`, written by
-`wallcut`) → giant `Text` clock → subject cutout canvas → auth bar.
+`wallcut`) → giant `Text` clock → subject cutout canvas → auth bar →
+logout button (bottom-right; two-step confirm — click or `Ctrl+Q`, armed
+state reverts after 3 s; ends the session via `swaymsg exit` and clears
+the re-acquire flag, so an intentional logout while locked does not
+auto-lock the next session). Clock placement is a fraction of each
+output's available movement space (0/1 = edge-to-edge everywhere),
+steered with the arrow keys while locked.
 Auth shells out to Noctalia's PAM helper with the password passed through the
 environment (`DEPTHLOCK_PW` → `sh -c` printf pipe) — never argv, so `ps`
 can't see it.

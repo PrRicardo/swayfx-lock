@@ -164,6 +164,12 @@ WlSessionLockSurface {
                     Keys.onEscapePressed: lockRoot.pwText = ""
                     // arrows steer the clock plate (Shift = coarse, 96 px)
                     Keys.onPressed: event => {
+                        // Ctrl+Q: two-step logout (armed state on the button)
+                        if (event.key === Qt.Key_Q && (event.modifiers & Qt.ControlModifier)) {
+                            lockRoot.requestLogout();
+                            event.accepted = true;
+                            return;
+                        }
                         const step = (event.modifiers & Qt.ShiftModifier) !== 0 ? 96 : 12;
                         let dx = 0;
                         let dy = 0;
@@ -180,6 +186,37 @@ WlSessionLockSurface {
                         event.accepted = true;
                         contentRoot.moveClock(dx, dy);
                     }
+                }
+            }
+            // -- logout button (bottom-right): two-step confirm, click or
+            // Ctrl+Q; ends the whole session, hence the deliberate double
+            // press (logoutArmTimer reverts the armed state after 3 s) --
+            Rectangle {
+                id: logoutButton
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.margins: 28
+                width: logoutText.implicitWidth + 48
+                height: logoutText.implicitHeight + 24
+                radius: 12
+                color: logoutArea.containsMouse ? "#80151518" : "#4D151518"
+                border.color: "#33FFFFFF"
+                border.width: 1
+
+                Text {
+                    id: logoutText
+                    anchors.centerIn: parent
+                    text: lockRoot.logoutArmed ? "Log out — press again" : "Log out"
+                    color: "#E8E2EE"
+                    font.pixelSize: 18
+                }
+
+                MouseArea {
+                    id: logoutArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: lockRoot.requestLogout()
                 }
             }
         }

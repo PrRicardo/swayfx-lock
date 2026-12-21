@@ -111,6 +111,34 @@ ShellRoot {
         }
     }
 
+    // logout from the lock screen: two-step confirm (button click or Ctrl+Q
+    // on any surface) — it ends the whole session, so one accidental press
+    // must not do it. Clearing the flag first means an intentional logout
+    // while locked does not make the NEXT session auto-lock on daemon
+    // restart. swaymsg exit ends the compositor; the tty login prompt returns.
+    property bool logoutArmed: false
+
+    function requestLogout() {
+        if (root.logoutArmed) {
+            root.logoutArmed = false;
+            logoutProc.running = true;
+        } else {
+            root.logoutArmed = true;
+            logoutArmTimer.restart();
+        }
+    }
+
+    Timer {
+        id: logoutArmTimer
+        interval: 3000
+        onTriggered: root.logoutArmed = false
+    }
+
+    Process {
+        id: logoutProc
+        command: ["sh", "-c", "rm -f \"$XDG_RUNTIME_DIR/depthlock.locked\"; swaymsg exit"]
+    }
+
     // startup: re-acquire if the flag says the session was locked when we died
     Process {
         id: flagCheck
