@@ -119,6 +119,16 @@ Cut-quality previews: `~/.local/share/depthlock/preview-<out>.jpg`
   signals ALL sessions. Two sway sessions share one systemd manager
   environment: the last-imported `WAYLAND_DISPLAY` wins, so daemon-IPC
   calls without an explicit socket may hit the wrong session.
+- **A bare `swayidle` resurrects the old hyprlock pipeline:** the leftover
+  `~/.config/swayidle/config` (ported from hypridle.conf) still has
+  `timeout 300 'hyprlock'` + `before-sleep 'hyprlock'`. Running swayidle
+  without `-C` loads it, so every idle timeout spawned a real hyprlock
+  next to the depth daemon. The session exec passes `-C /dev/null` — keep
+  that flag on any swayidle invocation.
+- **`graphical-session.target` is never active on this setup** (sway starts
+  from a tty exec, no display-manager unit chain): services WantedBy= it
+  silently never start at boot. Session services start via explicit
+  `exec systemctl --user start <service>` lines in the sway config.
 - **The `/tmp/opencode/gallery-old` webserver survived its session as a zombie
   serving a stale directory: a fresh `python3 -m http.server` from any
   current shell serves the live files (see Gallery below).**
