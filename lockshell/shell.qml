@@ -15,8 +15,8 @@
 //   id — the no-ID form signals ALL sessions.
 //
 // Control: quickshell IpcHandler target "depthlock"
-//   qs ipc -p ~/Documents/Coding/noctalia-depthlock/lockshell call depthlock lock
-//   qs ipc -p ~/Documents/Coding/noctalia-depthlock/lockshell call depthlock status
+//   qs ipc -p ~/Documents/Coding/swayfx-lock/lockshell call depthlock lock
+//   qs ipc -p ~/Documents/Coding/swayfx-lock/lockshell call depthlock status
 // Break-glass: loginctl unlock-session <session-id>
 
 import Quickshell

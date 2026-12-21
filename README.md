@@ -36,7 +36,7 @@ mode; scale 1.0 on all outputs here).
 ```sh
 python -m venv ~/.local/share/depthlock/venv
 ~/.local/share/depthlock/venv/bin/pip install "rembg[cpu]"
-~/Documents/Coding/noctalia-depthlock/wallcut          # generate canvases
+~/Documents/Coding/swayfx-lock/wallcut          # generate canvases
 WAYLAND_DISPLAY=wayland-1 noctalia msg config-reload    # apply widget config
 ```
 
@@ -153,16 +153,16 @@ cp lockshell/depthlock-lock.service ~/.config/systemd/user/
 systemctl --user daemon-reload && systemctl --user enable --now depthlock-lock
 
 # test (Noctalia's lock must not be engaged at that moment)
-qs ipc -p ~/Documents/Coding/noctalia-depthlock/lockshell call depthlock lock
-qs ipc -p ~/Documents/Coding/noctalia-depthlock/lockshell call depthlock status
+qs ipc -p ~/Documents/Coding/swayfx-lock/lockshell call depthlock lock
+qs ipc -p ~/Documents/Coding/swayfx-lock/lockshell call depthlock status
 
 # cutover (after validating): disable Noctalia's lockscreen
 #   [lockscreen] enabled = false in ~/.config/noctalia/depthlock.toml
 # re-point the sway bind + add an idle behavior:
-#   bindsym $mod+Shift+x exec qs ipc -p ~/Documents/Coding/noctalia-depthlock/lockshell call depthlock lock
+#   bindsym $mod+Shift+x exec qs ipc -p ~/Documents/Coding/swayfx-lock/lockshell call depthlock lock
 #   [idle.behavior.lock] timeout = 300
 #                        action = "command"
-#                        command = "qs ipc -p ~/Documents/Coding/noctalia-depthlock/lockshell call depthlock lock"
+#                        command = "qs ipc -p ~/Documents/Coding/swayfx-lock/lockshell call depthlock lock"
 ```
 
 Crash safety (hardened after the 2026-12-20 lockout):

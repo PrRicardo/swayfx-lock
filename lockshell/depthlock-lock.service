@@ -8,7 +8,7 @@ PartOf=graphical-session.target
 # imports it; starting earlier means a daemon with no compositor (the
 # 2026-12-20 lockout). Fail fast and retry until the environment lands.
 ExecStartPre=/bin/sh -c 'test -n "$WAYLAND_DISPLAY"'
-ExecStart=/usr/bin/qs -p %h/Documents/Coding/noctalia-depthlock/lockshell
+ExecStart=/usr/bin/qs -p %h/Documents/Coding/swayfx-lock/lockshell
 Restart=always
 RestartSec=2
 
