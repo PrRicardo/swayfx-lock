@@ -187,7 +187,9 @@ ShellRoot {
         // The raw password rides the env (never argv, so ps can't see it);
         // python builds the binary frame and pipes it to the helper — the
         // frame contains NUL bytes and cannot travel via the environment.
-        pamProc.environment = ["DEPTHLOCK_PW=" + root.pwText];
+        // NOTE: quickshell's Process.environment takes a JS object, not a
+        // "KEY=VALUE" list — the list form is silently dropped.
+        pamProc.environment = ({ DEPTHLOCK_PW: root.pwText });
         pamProc.running = true;
     }
 
@@ -206,10 +208,11 @@ ShellRoot {
             root.authBusy = false;
             root.pwText = ""; // clear every surface's field
             if (exitCode === 0) {
-                cfgWrite.environment = ["DEPTHLOCK_CFG=" + JSON.stringify({
+                // same object-format rule as pamProc's environment
+                cfgWrite.environment = ({ DEPTHLOCK_CFG: JSON.stringify({
                         xf: root.placement.xf,
                         yf: root.placement.yf
-                    })];
+                    }) });
                 cfgWrite.running = true; // persist the steered clock placement
                 root.beginRelease(); // fade out, then release
             } else {
