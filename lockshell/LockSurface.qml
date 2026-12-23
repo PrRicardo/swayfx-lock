@@ -77,10 +77,11 @@ WlSessionLockSurface {
                 Text {
                     id: clock
 
-                    property date now: new Date()
-
                     anchors.centerIn: parent
-                    text: Qt.formatDateTime(now, "HH:mm")
+                    // bound to the root clock (one tick for every output);
+                    // re-evaluates on each heartbeat, incl. the first one
+                    // after wake-from-sleep (see heartbeat in shell.qml)
+                    text: Qt.formatDateTime(lockRoot.clockNow, "HH:mm")
                     // scale from the SMALLEST dimension so the clock keeps
                     // its proportions on rotated/scaled outputs — surface
                     // .height alone blew it up on the portrait monitor
@@ -91,13 +92,6 @@ WlSessionLockSurface {
                     style: Text.Raised
                     styleColor: "#59000000"
                 }
-            }
-
-            Timer {
-                interval: 1000
-                running: true
-                triggeredOnStart: true
-                onTriggered: clock.now = new Date()
             }
 
             // -- layer 3: subject cutout (canvas is logical-output-sized

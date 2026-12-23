@@ -32,6 +32,10 @@ ShellRoot {
     property real reveal: 0 // 0..1 content fade level, animated per surface
     property bool authBusy: false
     property bool authFailed: false
+    // one root-owned clock, bound by every surface: the heartbeat below
+    // (plus the PrepareForSleep snap in logindWatch) keeps it current even
+    // while the session is locked.
+    property date clockNow: new Date()
     property var wallMap: ({})
     // clock position, shared by ALL outputs: each value is a fraction of
     // that output's AVAILABLE movement space (screen minus clock plate),
@@ -58,6 +62,24 @@ ShellRoot {
             root.wantLock = false;
             flagClear.running = true;
             log("session released");
+        }
+    }
+
+    // the single clock tick — replaces the per-surface Timer in
+    // LockSurface (frozen per-surface state was stale after sleep/resume).
+    // NOTE: on this system a plain QML Timer goes silent once a session
+    // lock is active (the quickshell event loop stops servicing timers
+    // until an fd event arrives and never recovers), so the clock is
+    // driven by a heartbeat process instead — pipe reads are fd events
+    // the loop keeps servicing, including while locked. This also makes
+    // the clock self-correcting after sleep/resume (first line within
+    // ~1 s of waking).
+    Process {
+        id: heartbeat
+        running: true
+        command: ["sh", "-c", "while :; do date +%s; sleep 1; done"]
+        stdout: SplitParser {
+            onRead: root.clockNow = new Date()
         }
     }
 
@@ -200,7 +222,8 @@ ShellRoot {
         running: true
         command: ["dbus-monitor", "--system",
             "type='signal',interface='org.freedesktop.login1.Session',member='Unlock'",
-            "type='signal',interface='org.freedesktop.login1.Session',member='Lock'"]
+            "type='signal',interface='org.freedesktop.login1.Session',member='Lock'",
+            "type='signal',interface='org.freedesktop.login1',member='PrepareForSleep'"]
         stdout: SplitParser {
             onRead: data => {
                 if (data.indexOf("member=Unlock") !== -1 && root.wantLock) {
@@ -208,6 +231,14 @@ ShellRoot {
                 } else if (data.indexOf("member=Lock") !== -1 && !root.wantLock) {
                     root.wantLock = true;
                     flagSet.running = true;
+                } else if (data.indexOf("member=PrepareForSleep") !== -1) {
+                    // sleep/resume boundary: snap the clock to now so the
+                    // surface doesn't keep showing the time we went to sleep
+                    // at — the pre-sleep frame can linger on screen until
+                    // the first post-wake redraw, which may not come until
+                    // the first keystroke.
+                    root.clockNow = new Date();
+                    log("PrepareForSleep — clock snapped to now");
                 }
             }
         }
