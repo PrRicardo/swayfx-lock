@@ -40,6 +40,7 @@ ShellRoot {
 
     // fade out, then release the session lock once the animation is done
     function beginRelease() {
+        log("release requested — fading out");
         root.reveal = 0;
         releaseTimer.restart();
     }
@@ -56,6 +57,7 @@ ShellRoot {
         onTriggered: {
             root.wantLock = false;
             flagClear.running = true;
+            log("session released");
         }
     }
 
@@ -97,12 +99,17 @@ ShellRoot {
         command: ["sh", "-c", "test -n \"$DEPTHLOCK_CFG\" && mkdir -p \"$HOME/.config/depthlock\" && printf %s \"$DEPTHLOCK_CFG\" > \"$HOME/.config/depthlock/placement.json\""]
     }
 
+    function log(msg) {
+        console.info("[depthlock] " + Qt.formatDateTime(new Date(), "HH:mm:ss") + " " + msg);
+    }
+
     IpcHandler {
         target: "depthlock"
 
         function lock(): string {
             root.wantLock = true;
             flagSet.running = true;
+            log("lock requested");
             return "locking";
         }
 
@@ -146,6 +153,7 @@ ShellRoot {
         stdout: StdioCollector {
             onStreamFinished: if (text.indexOf("LOCKED") !== -1) {
                 root.wantLock = true;
+                log("re-acquiring lock after restart");
             }
         }
     }
@@ -236,8 +244,11 @@ ShellRoot {
 
         onExited: {
             root.authBusy = false;
+            if (exitCode !== 0)
+                log("auth failed (helper exit " + exitCode + ")");
             root.pwText = ""; // clear every surface's field
             if (exitCode === 0) {
+                log("auth ok — unlocking");
                 // same object-format rule as pamProc's environment
                 cfgWrite.environment = ({ DEPTHLOCK_CFG: JSON.stringify({
                         xf: root.placement.xf,
